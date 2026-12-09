@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""라이브 실조작 검증 — https://changgi.github.io/formatwatch/ 에서 직접 눌러 확인한다.
+"""라이브 실조작 검증 — https://changgi.github.io/sampler/ 에서 직접 눌러 확인한다.
 
 사용법: python3 scripts/live_check.py [URL]
 """
@@ -23,7 +23,7 @@ HANGUL = re.compile(r"[\uac00-\ud7af]")
 
 
 def main() -> int:
-    url = (sys.argv[1] if len(sys.argv) > 1 else "https://changgi.github.io/formatwatch/").rstrip("/") + "/"
+    url = (sys.argv[1] if len(sys.argv) > 1 else "https://changgi.github.io/sampler/").rstrip("/") + "/"
     results: list[tuple[str, bool, str]] = []
     errors: list[str] = []
 
@@ -41,21 +41,27 @@ def main() -> int:
         page.wait_for_function("document.querySelector('#score').textContent.trim() !== '—'", timeout=30000)
         check("HTTP 200", resp is not None and resp.status == 200, str(resp.status if resp else "none"))
         check("h1 하나", page.locator("h1").count() == 1)
-        page.fill("#year-input", "2026")
         page.click("#sample-busy-2")
-        page.wait_for_function("document.querySelector('#score').textContent.trim() === '73.4'", timeout=20000)
-        check("표본 점수 73.4", abs(float(page.inner_text("#score")) - 73.4) < 0.05, page.inner_text("#score"))
+        page.wait_for_function("document.querySelector('#score').textContent.trim() === '73.5'", timeout=20000)
+        check("표본 점수 73.5", abs(float(page.inner_text("#score")) - 73.5) < 0.05, page.inner_text("#score"))
         check("등급 C", page.inner_text("#grade") == "C", page.inner_text("#grade"))
-        check("형식 계열 15줄", page.locator(".shelf-row").count() == 15, str(page.locator(".shelf-row").count()))
-        check("위험 지도 40점", page.locator(".map-dot").count() == 40, str(page.locator(".map-dot").count()))
-        check("이관 대기 12행", page.locator("#queue-table tbody tr").count() == 12, str(page.locator("#queue-table tbody tr").count()))
-        check("매우 위험 14", page.inner_text("#k-critical") == "14", page.inner_text("#k-critical"))
+        check("발견 5건", page.locator("#findings li").count() == 5, str(page.locator("#findings li").count()))
+        check("높음 3건", page.inner_text("#c-high") == "3", page.inner_text("#c-high"))
+        check("필요 표본 345", page.inner_text("#k-required") == "345", page.inner_text("#k-required"))
+        check("오차 ±6.26%", page.inner_text("#k-error") == "±6.26%", page.inner_text("#k-error"))
+        check("층 5줄", page.locator(".stratum-row").count() == 5, str(page.locator(".stratum-row").count()))
+        check("정밀도 곡선", page.locator("#precision-chart svg").count() == 1, str(page.locator("#precision-chart svg").count()))
+        page.select_option("#confidence-select", "99")
+        page.wait_for_timeout(600)
+        check("99% 필요 표본 553", page.inner_text("#k-required") == "553", page.inner_text("#k-required"))
+        page.select_option("#confidence-select", "95")
+        page.wait_for_timeout(500)
         page.click("#sample-clean")
-        page.wait_for_function("document.querySelector('#score').textContent.trim() === '96.8'", timeout=20000)
-        check("잘 관리된 대장 96.8", page.inner_text("#score") == "96.8", page.inner_text("#score"))
+        page.wait_for_function("document.querySelector('#score').textContent.trim() === '99.6'", timeout=20000)
+        check("잘 짠 설계 99.6", page.inner_text("#score") == "99.6", page.inner_text("#score"))
         check("A+ 등급", page.inner_text("#grade") == "A+", page.inner_text("#grade"))
         page.click("#sample-busy-2")
-        page.wait_for_function("document.querySelector('#score').textContent.trim() === '73.4'", timeout=20000)
+        page.wait_for_function("document.querySelector('#score').textContent.trim() === '73.5'", timeout=20000)
         page.click('.seg[data-sev="high"]')
         page.wait_for_timeout(200)
         check("심각도 필터 3건", page.locator("#findings li").count() == 3, str(page.locator("#findings li").count()))
@@ -66,6 +72,9 @@ def main() -> int:
         with page.expect_download(timeout=20000) as dl2:
             page.click("#export-csv")
         check("CSV 내려받기", dl2.value.suggested_filename.endswith(".csv"), dl2.value.suggested_filename)
+        with page.expect_download(timeout=20000) as dl3:
+            page.click("#export-draw")
+        check("추출 CSV 내려받기", dl3.value.suggested_filename.endswith(".csv"), dl3.value.suggested_filename)
 
         page2 = ctx.new_page()
         err2: list[str] = []
@@ -73,13 +82,12 @@ def main() -> int:
         page2.on("pageerror", lambda e: err2.append(str(e)))
         page2.goto(url + "?lang=en", wait_until="load")
         page2.wait_for_function("document.querySelector('#score').textContent.trim() !== '—'", timeout=30000)
-        page2.fill("#year-input", "2026")
         page2.click("#sample-busy-2")
-        page2.wait_for_function("document.querySelector('#score').textContent.trim() === '73.4'", timeout=20000)
+        page2.wait_for_function("document.querySelector('#score').textContent.trim() === '73.5'", timeout=20000)
         body = page2.inner_text("body")
         ratio = len(HANGUL.findall(body)) / max(1, len(re.findall(r"[A-Za-z\uac00-\ud7af]", body)))
         check("영문판 한글 0.000", ratio < 0.001, f"{ratio:.4f}")
-        check("영문판 점수 73.4", abs(float(page2.inner_text("#score")) - 73.4) < 0.05, page2.inner_text("#score"))
+        check("영문판 점수 73.5", abs(float(page2.inner_text("#score")) - 73.5) < 0.05, page2.inner_text("#score"))
         check("영문판 콘솔 0", len(err2) == 0, "; ".join(err2[:2]))
 
         m = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
