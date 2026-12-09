@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sampler — 표본은 대표를 증명한다</title>
+<meta name="description" content="기록물 평가·폐기와 공공 조사의 표본 설계를 검사합니다. 신뢰수준·허용오차로 필요한 표본을 계산하고, 층별 배분·추출 번호·재현성을 견주어 100점으로 판정합니다. 설계는 브라우저를 떠나지 않습니다.">
+<link rel="canonical" href="https://changgi.github.io/sampler/">
+<meta name="theme-color" content="#f3f1ea">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sampler">
+<meta property="og:title" content="표본은 대표를 증명한다">
+<meta property="og:description" content="신뢰수준·허용오차로 필요한 표본을 세고, 층별 배분과 추출 번호를 검사합니다. 설계는 전송되지 않습니다.">
+<meta property="og:url" content="https://changgi.github.io/sampler/">
+<meta property="og:image" content="https://changgi.github.io/sampler/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sampler 화면 — 층별 표본 배분과 정밀도 곡선">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sampler — 표본은 대표를 증명한다">
+<meta name="twitter:description" content="필요 표본·층별 배분·추출 재현성을 한 화면에서. 브라우저 안에서만.">
+<meta name="twitter:image" content="https://changgi.github.io/sampler/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/app.css" as="style">
+<link rel="stylesheet" href="assets/app.css">
+<script src="i18n.js" data-base="ko" data-slot=".topbar__inner" data-ink="dark" defer></script>
+<style>
+  :focus-visible { outline: 2px solid #8a5a1f; outline-offset: 2px; }
+  a, button, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+  html { overflow-x: clip; }
+</style>
+<script id="lang-boot">
+/* 언어를 첫 페인트 전에 정한다 — ?lang → localStorage → 시간대·브라우저 언어. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var s = null;
+    try { s = localStorage.getItem('i18n-lang'); } catch (e) {}
+    var l = (p === 'en' || p === 'ko') ? p : (s === 'en' || s === 'ko') ? s :
+      ((Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ||
+        String(navigator.language || '').toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en');
+    document.documentElement.lang = l;
+    document.documentElement.setAttribute('data-lang', l);
+    document.documentElement.setAttribute('data-i18n-source', (p === 'en' || p === 'ko') ? 'url' : (s ? 'stored' : 'auto'));
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#input">설계 넣기로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="./" aria-label="Sampler 홈">
+      <span class="brand__mark" aria-hidden="true">SP</span>
+      <span class="brand__name"><b>Sampler</b><span>표본 설계 판정</span></span>
+    </a>
+    <nav class="topnav" aria-label="주요 섹션">
+      <a href="#input">설계</a>
+      <a href="#scorecard">판정</a>
+      <a href="#precision">정밀도</a>
+      <a href="#strata">층</a>
+      <a href="#draw">추출</a>
+      <a href="#fixes">할 일</a>
+      <a href="#report">보고서</a>
+      <a href="#method">규칙</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Samples that can speak</p>
+      <h1 id="hero-title">표본은<br>대표를 증명한다</h1>
+      <p class="lede">기록물 평가·폐기와 공공 조사의 표본 설계를 그대로 넣으면, 신뢰수준과 허용오차로 필요한 표본을 다시 세고, 층마다 계획한 표본이 모집단 비중과 맞는지, 뽑힌 번호가 범위 안에서 겹치지 않고 다시 재현되는지를 견줍니다. 표본이 작거나 한 층에 몰리면 그 표본으로 말할 수 있는 범위가 줄어듭니다. 설계는 저장되지도 전송되지도 않습니다.</p>
+      <div class="cta-row">
+        <button class="btn" id="sample-busy" type="button">바로 판정하기</button>
+        <a class="btn ghost" href="#input">내 설계 넣기</a>
+        <a class="btn ghost" href="#method">계산 규칙</a>
+      </div>
+      <ul class="proof">
+        <li><b>95%</b><span>신뢰수준</span></li>
+        <li><b>±5%</b><span>허용오차</span></li>
+        <li><b>345</b><span>필요 표본</span></li>
+        <li><b>0</b><span>전송</span></li>
+      </ul>
+    </div>
+
+    <div class="specimen" aria-label="표본 설계 판정 요약">
+      <div class="specimen__head">
+        <b>표본 · 한빛기록원 2026 평가 표본</b>
+        <span>5계열 · N 3,300</span>
+      </div>
+      <div class="specimen__body">
+        <div class="specimen__best">
+          <span class="grade">C</span>
+          <span class="specimen__num">73.5</span>
+          <span class="specimen__unit">/ 100<br>계획 250 / 필요 345</span>
+        </div>
+        <ul class="axis-mini" aria-label="네 축">
+          <li data-on="0"><i></i>표본 크기</li>
+          <li data-on="0"><i></i>층 배분</li>
+          <li data-on="0"><i></i>추출 재현성</li>
+          <li data-on="1"><i></i>설계 기록</li>
+        </ul>
+        <table class="mini">
+          <thead><tr><th>계열</th><th>모집단</th><th>표본</th></tr></thead>
+          <tbody>
+            <tr><td>총무</td><td>1,200</td><td>100</td></tr>
+            <tr><td>민원</td><td>400</td><td>20</td></tr>
+            <tr><td>시설</td><td>300</td><td>10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="specimen__foot"><span>달성 오차 <b>±6.3%</b></span><span>설계효과 <b>1.1</b></span><span>번호 중복 <b>1</b></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="input" class="sec" aria-labelledby="input-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">01 — 설계</p>
+      <h2 id="input-title">층별 모집단과 표본을 그대로 넣으세요</h2>
+      <p class="sec__lede">한 행이 한 층입니다. 모집단 수와 계획한 표본 수만 있으면 필요 표본과 목표 배분을 다시 세고, 뽑힌 번호가 있으면 중복·범위·개수까지 확인합니다. 엑셀에서 복사한 표를 붙여넣어도 됩니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>표본 설계</h3>
+        <span class="panel__note" id="input-status">—</span>
+      </div>
+      <div class="toolbar">
+        <label class="file"><input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv,text/plain"><span>설계 파일 고르기</span></label>
+        <button class="btn small ghost" id="sample-busy-2" type="button">표본 — 다시 짤 설계</button>
+        <button class="btn small ghost" id="sample-clean" type="button">표본 — 잘 짠 설계</button>
+        <div class="toolbar__right">
+          <button class="btn small" id="run-btn" type="button">판정하기</button>
+          <button class="btn small ghost" id="clear-btn" type="button">비우기</button>
+        </div>
+      </div>
+      <label class="visually-hidden" for="doc-text">층별 표본 설계</label>
+      <textarea id="doc-text" cols="120" rows="12" spellcheck="false"></textarea>
+      <div class="toolbar toolbar--after">
+        <label class="field" for="confidence-select"><span>신뢰수준</span></label>
+        <select class="text-input" id="confidence-select">
+          <option value="90">90%</option>
+          <option value="95" selected>95%</option>
+          <option value="99">99%</option>
+        </select>
+        <label class="field" for="error-input"><span>허용오차(%)</span></label>
+        <input class="text-input narrow" id="error-input" type="number" min="1" max="20" step="0.5" value="5">
+        <label class="field" for="p-input"><span>기대비율(%)</span></label>
+        <input class="text-input narrow" id="p-input" type="number" min="5" max="95" step="1" value="50">
+      </div>
+      <div class="toolbar toolbar--after">
+        <label class="field" for="method-select"><span>배분 방식</span></label>
+        <select class="text-input" id="method-select">
+          <option value="proportional">층별 비례</option>
+          <option value="neyman">층별 최적(Neyman)</option>
+        </select>
+        <label class="field" for="mincell-input"><span>최소 셀</span></label>
+        <input class="text-input narrower" id="mincell-input" type="number" min="1" max="30" step="1" value="5">
+        <label class="field" for="seed-input"><span>추출 씨앗</span></label>
+        <input class="text-input" id="seed-input" type="number" min="1" step="1" value="20261209">
+        <label class="field" for="fpc-select"><span>유한모집단 보정</span></label>
+        <select class="text-input" id="fpc-select">
+          <option value="on">사용</option>
+          <option value="off">사용 안 함</option>
+        </select>
+      </div>
+      <p class="hint" id="input-hint">머리글 <code>층, 모집단수, 표본수, 기대비율, 표준편차, 뽑힌번호, 비고</code> — 뽑힌번호는 <code>1-127</code>처럼 범위로 적어도 됩니다. 기대비율·표준편차는 층별 최적 배분에만 씁니다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="scorecard" class="sec sec--alt" aria-labelledby="score-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">02 — 판정</p>
+      <h2 id="score-title">이 표본으로 무엇을 말할 수 있나</h2>
+      <p class="sec__lede">점수는 네 축의 합입니다. 점수와 별도로, 이 설계로는 알 수 없는 것(모집단 명부의 정확성, 무응답, 조사원 편향)을 늘 함께 적습니다.</p>
+    </div>
+
+    <div class="score-grid">
+      <div class="panel score-panel">
+        <div class="panel__head"><h3>판정 점수</h3><span class="panel__note" id="score-note">—</span></div>
+        <div class="score-big">
+          <span class="grade grade--lg" id="grade">—</span>
+          <span class="score-num" id="score">—</span>
+          <span class="score-unit">/ 100</span>
+        </div>
+        <div class="gate" id="gate">—</div>
+        <ul class="counts">
+          <li><b id="c-high">0</b><span>높음</span></li>
+          <li><b id="c-med">0</b><span>보통</span></li>
+          <li><b id="c-low">0</b><span>낮음</span></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>네 축</h3><span class="panel__note" id="axes-note">—</span></div>
+        <div class="axes" id="axis-bars"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>발견한 것</h3>
+        <div class="segmented" role="group" aria-label="심각도 필터">
+          <button class="seg" data-sev="all" aria-pressed="true" type="button">전체</button>
+          <button class="seg" data-sev="high" aria-pressed="false" type="button">높음</button>
+          <button class="seg" data-sev="med" aria-pressed="false" type="button">보통</button>
+          <button class="seg" data-sev="low" aria-pressed="false" type="button">낮음</button>
+        </div>
+      </div>
+      <ul class="findings" id="findings" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="precision" class="sec" aria-labelledby="precision-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">03 — 정밀도</p>
+      <h2 id="precision-title">어느 오차까지 말할 수 있나</h2>
+      <p class="sec__lede">선은 허용오차마다 필요한 표본 수입니다. 지금 계획한 표본이 어느 지점에 서 있는지, 목표 오차에 닿았는지 보여 줍니다. 모집단이 유한하면 표본을 늘려도 오차가 0에 가까워지지 않습니다.</p>
+    </div>
+
+    <ul class="vc-kpis" id="precision-kpis">
+      <li><b id="k-n">0</b><span>모집단</span></li>
+      <li><b id="k-planned">0</b><span>계획 표본</span></li>
+      <li><b id="k-required">0</b><span>필요 표본</span></li>
+      <li><b id="k-error">—</b><span>달성 오차</span></li>
+      <li><b id="k-deff">—</b><span>설계효과</span></li>
+    </ul>
+
+    <div class="panel">
+      <div class="panel__head"><h3>표본 수와 오차</h3><span class="panel__note" id="precision-note">—</span></div>
+      <div class="precision-chart" id="precision-chart" aria-live="polite"></div>
+      <ul class="legend">
+        <li data-k="curve"><i></i>필요 표본</li>
+        <li data-k="now"><i></i>이 설계</li>
+        <li data-k="goal"><i></i>목표 오차</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="strata" class="sec sec--alt" aria-labelledby="strata-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">04 — 층</p>
+      <h2 id="strata-title">모집단 비중만큼 뽑혔나</h2>
+      <p class="sec__lede">옅은 막대는 모집단 비중, 진한 막대는 표본 비중입니다. 표본이 모집단보다 크게 기울면 그 층의 사정이 전체를 덮거나 가립니다. 회색 눈금은 목표 비중입니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3>층별 배분</h3><span class="panel__note" id="strata-note">—</span></div>
+      <div class="strata-bars" id="strata-bars"></div>
+    </div>
+
+    <div class="table-scroll">
+      <table class="grid grid--strata" id="strata-table">
+        <thead><tr><th>층</th><th>모집단</th><th>표본</th><th>목표</th><th>차이</th><th>비중</th><th>권장 추출(앞 8개)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="draw" class="sec" aria-labelledby="draw-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">05 — 추출</p>
+      <h2 id="draw-title">같은 씨앗이면 같은 표본</h2>
+      <p class="sec__lede">계획한 표본 수만큼 각 층에서 번호를 뽑습니다. 씨앗을 적어 두면 누구든 같은 표본을 다시 만들 수 있고, 그래야 표본이 검증됩니다. 뽑힌 번호가 이미 있으면 그 번호를 그대로 씁니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3>권장 추출</h3><span class="panel__note" id="draw-note">—</span></div>
+      <div class="table-scroll">
+        <table class="grid grid--draw" id="draw-table">
+          <thead><tr><th>층</th><th>모집단</th><th>뽑을 수</th><th>씨앗</th><th>번호(앞 12개)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="toolbar">
+        <button class="btn small ghost" id="export-draw" type="button">추출 번호 CSV</button>
+        <span class="hint" id="draw-status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fixes" class="sec sec--alt" aria-labelledby="fixes-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">06 — 할 일</p>
+      <h2 id="fixes-title">이번 주에 고칠 세 가지</h2>
+      <p class="sec__lede">점수를 가장 많이 잃은 축부터 정합니다. 고친 뒤에는 같은 씨앗으로 다시 뽑아 표본을 바꾸지 않고 설계만 바꿉니다.</p>
+    </div>
+    <div class="fixes" id="fix-cards"></div>
+    <div class="panel">
+      <div class="panel__head"><h3>확인 목록</h3><span class="panel__note" id="fix-note">—</span></div>
+      <ol class="report" id="fix-list"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="report" class="sec" aria-labelledby="report-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">07 — 보고서</p>
+      <h2 id="report-title">숫자에 조건을 붙여</h2>
+      <p class="sec__lede">문장마다 그 숫자가 나온 조건(신뢰수준·허용오차·기대비율·모집단·배분 방식)을 함께 적습니다. 이 보고서는 모집단 명부의 정확성과 무응답을 판정하지 않고, 설계의 상태만 남깁니다.</p>
+    </div>
+    <div class="panel">
+      <ol class="report" id="report-body"></ol>
+      <div class="toolbar">
+        <button class="btn small ghost" id="copy-report" type="button">문장 복사</button>
+        <button class="btn small ghost" id="export-md" type="button">Markdown 저장</button>
+        <button class="btn small ghost" id="export-csv" type="button">CSV 저장</button>
+        <button class="btn small ghost" id="print-report" type="button">인쇄 · PDF</button>
+      </div>
+      <p class="hint" id="report-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="sec" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">08 — 규칙</p>
+      <h2 id="method-title">무엇을 세고, 무엇은 세지 않는가</h2>
+    </div>
+
+    <div class="method">
+      <div class="mcard">
+        <span class="mnum">RULE 1</span>
+        <h3>필요 표본은 식으로 센다</h3>
+        <p>n₀ = z²·p(1−p)/e²이고, 모집단이 유한하면 n = n₀ / (1 + (n₀−1)/N)로 고칩니다. 신뢰수준 95%는 z=1.96, 99%는 z=2.576입니다. 기대비율을 모르면 가장 보수적인 50%를 씁니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 2</span>
+        <h3>층은 비중대로, 필요하면 편차대로</h3>
+        <p>층별 비례 배분은 모집단 비중대로 표본을 나누고, 최적(Neyman) 배분은 층의 표준편차가 큰 곳에 더 줍니다. 어느 쪽이든 표본이 5건도 안 되는 층은 그 층을 대표한다고 말하기 어렵습니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 3</span>
+        <h3>설계는 남지 않는다</h3>
+        <p>붙여넣은 설계는 브라우저 안에서만 읽고, 판정이 끝나면 아무것도 저장하지 않습니다. 내려받는 보고서·CSV는 사용자가 직접 저장할 때만 만들어집니다. 표본은 모두 가상 기관의 가상 설계입니다.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b4a6b" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/></svg>
+      <p>이 도구는 모집단 명부가 실제로 빠짐없이 맞는지, 무응답·결측이 얼마인지, 조사원·질문지 편향이 있는지를 보지 못합니다. 층 안의 이질성과 층 구분의 타당성도 설계자가 정한 것을 그대로 받습니다. 표본을 뽑은 뒤에는 명부 대조와 무응답 점검을 따로 하세요.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <strong>Sampler</strong>
+        <p>층별 모집단과 표본에서 필요 표본·층 배분·추출 재현성을 가려 표본 설계의 상태와 보고 문장을 만드는 정적 페이지입니다. 설계를 저장하거나 어디로 보내지 않습니다.</p>
+      </div>
+      <nav class="foot-links" aria-label="바닥글 링크">
+        <a href="https://github.com/changgi/sampler">GitHub 저장소</a>
+        <a href="https://github.com/changgi/sampler/blob/main/README.md">사용 안내</a>
+        <a href="https://github.com/changgi/sampler/blob/main/LICENSE">MIT 라이선스</a>
+        <a href="#method">계산 규칙</a>
+        <a href="https://changgi.archives.ai.kr/">만든 사람</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 송창기 · MIT License · 개인정보 처리 없음(no server)</span>
+      <span>버전 <code>v1.0.0</code> · 외부 CDN 0 · 정적 페이지</span>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <p style="padding:16px;background:#f7ecdc;color:#6f3f10">이 도구는 브라우저에서 표본을 셉니다. JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script type="module" src="assets/app.js?v=20261209a"></script>
+</body>
+</html>

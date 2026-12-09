@@ -1,0 +1,6 @@
+Stratum,Population,Sample,Expected proportion,Std. dev.,Drawn IDs,Note
+Head office,1200,100,,,"1-95,96,96",Fewer than the 100 planned
+HR,800,70,,,1-70,
+Finance,600,50,,,1-50,
+Civil petitions,400,20,,,1-20,Below target
+Facilities,300,10,,,"1-10,301,302",Out-of-range numbers

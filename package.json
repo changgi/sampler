@@ -1,0 +1,16 @@
+{
+  "name": "sampler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sampler — 층별 모집단과 표본에서 필요 표본·층 배분·추출 재현성을 가려 표본 설계를 판정한다 (정적 페이지, 전송 0)",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run --pool=forks",
+    "e2e": "python3 scripts/e2e_check.py",
+    "check": "python3 harness/check.py"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}

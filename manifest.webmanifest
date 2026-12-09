@@ -1,0 +1,14 @@
+{
+  "name": "Sampler — 표본 설계 판정",
+  "short_name": "Sampler",
+  "description": "층별 모집단과 표본에서 필요 표본·층 배분·추출 재현성을 가려 표본 설계를 판정합니다.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f1ea",
+  "theme_color": "#3b4a6b",
+  "lang": "ko",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
